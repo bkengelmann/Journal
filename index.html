@@ -79,6 +79,8 @@ textarea::placeholder,input::placeholder{color:#5f646d}
 .q > label{font-size:15px;color:var(--ink)}
 .q .qh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .tip{font-size:13px;color:var(--muted)}
+.savebar{display:flex;flex-direction:column;gap:8px}
+.savebar .btn{width:100%;padding:13px 14px;font-size:16px}
 .saved{font-size:12px;color:var(--muted);text-align:center;min-height:18px}
 .follow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
@@ -325,9 +327,26 @@ function touch(k){
   askPersist();
 }
 function flush(){ if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; save(); } }
+function clockOf(ms){ try { return new Date(ms).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" }); } catch(e){ return ""; } }
+function savedText(k){
+  var e = S.entries[k];
+  if (memoryOnly) return "Couldn't save on this device. Export a backup before closing.";
+  if (!e || !hasContent(e) || e.sample) return "Everything you tap or type saves as you go.";
+  return "Saved on this phone at " + clockOf(e.updated || Date.now()) + ".";
+}
 function flashSaved(){
   var el = $("#saved"); if (!el) return;
-  el.textContent = memoryOnly ? "Couldn't save on this device. Export a backup before closing." : "Saved on this phone";
+  el.textContent = savedText(editing);
+}
+function saveEntry(){
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  clearTimeout(saveTimer); saveTimer = null;
+  var e = S.entries[editing], el = $("#saved"), btn = $("#saveBtn");
+  if (!e || !hasContent(e)) { if (el) el.textContent = "Nothing to save yet. Start with the check-in taps."; return; }
+  if (e.sample) delete e.sample;
+  e.updated = Date.now(); save(); askPersist();
+  if (el) el.textContent = memoryOnly ? savedText(editing) : "Saved on this phone at " + clockOf(e.updated) + ".";
+  if (btn && !memoryOnly) { btn.textContent = "Saved"; clearTimeout(btn._t); btn._t = setTimeout(function(){ btn.textContent = "Save entry"; }, 1800); }
 }
 
 /* ---------- analysis ---------- */
@@ -499,7 +518,7 @@ function renderWrite(){
     '<button type="button" class="linkbtn" id="shuffle"' + (e.ra ? ' hidden' : '') + '>Different one</button></div>' +
     '<textarea id="t-ra" data-field="ra" rows="2" autocapitalize="sentences">' + esc(e.ra || "") + '</textarea></div>';
   html += '<div class="q"><label for="t-note">Anything else</label><textarea id="t-note" data-field="note" rows="3" autocapitalize="sentences" placeholder="Tap the microphone on the keyboard to talk instead of type.">' + esc(e.note || "") + '</textarea></div>';
-  html += '</div><p class="saved" id="saved"></p>';
+  html += '</div><div class="savebar"><button class="btn primary" type="button" data-act="saveEntry" id="saveBtn">Save entry</button><p class="saved" id="saved">' + savedText(k) + '</p></div>';
   $("#v-write").innerHTML = html;
   $all("#v-write textarea").forEach(grow);
   renderNotices(); renderHeads(); renderFollow(); renderTags(); renderPlans();
@@ -962,6 +981,7 @@ document.addEventListener("click", function(ev){
     case "copyBackup": return copyBackup();
     case "copyNow": { var pre = $("#backupText"); try { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){} copyBackup(); return; }
     case "snooze": S.settings.backupSnooze = addDays(today(), 7); save(); return renderNotices();
+    case "saveEntry": return saveEntry();
     case "loadSample": return loadSample();
     case "clearSample": return clearSample();
     case "setPin": return showLock("set1");
