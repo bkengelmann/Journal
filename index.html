@@ -733,7 +733,7 @@ function renderSettings(msg){
       '<p>On. The journal locks when you open it and after a minute away.</p><div class="inline"><button class="btn" type="button" data-act="changePin">Change passcode</button><button class="btn" type="button" data-act="removePin">Turn off</button></div>' :
       '<p>Off. Add a 4-digit passcode so nobody can read it by picking up your phone.</p><div class="inline"><button class="btn primary" type="button" data-act="setPin">Set passcode</button></div>') +
     '<p class="tip">This is a privacy screen. Entries are stored on the phone without encryption, so anyone with your unlocked phone and some know-how could still read them.</p></div>';
-  h += '<div class="card"><h3>Backup</h3><p>' + real + ' days in your journal. Last backup: <span class="mono">' + (st.lastBackup ? esc(fmtShort(st.lastBackup)) : "never") + '</span>.</p>' +
+  h += '<div class="card"><h3>Backup</h3><p>' + real + (real === 1 ? ' day' : ' days') + ' in your journal. Last backup: <span class="mono">' + (st.lastBackup ? esc(fmtShort(st.lastBackup)) : "never") + '</span>.</p>' +
     '<p class="tip">Everything lives only on this phone. Save a backup to Files or iCloud Drive once a month; the app reminds you when it is due.</p>' +
     '<div class="inline"><button class="btn primary" type="button" data-act="backup">Back up now</button><button class="btn" type="button" data-act="copyBackup">Copy backup text</button></div>' +
     '<div id="backupOut"></div>' +
