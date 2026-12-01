@@ -999,7 +999,7 @@ function renderSettings(msg){
     (st.useLoc ? '<button class="btn" type="button" data-act="locNow" style="align-self:flex-start">Update location now</button>' : '') +
     '<label class="tip" for="placePick">When location is off or not known, use</label><select id="placePick">' +
     CITIES.slice().sort(function(a,b){ return a[0] === HOME ? -1 : b[0] === HOME ? 1 : (a[0] < b[0] ? -1 : 1); }).map(function(pl){ return '<option' + (pl[0] === placeOf(st.place)[0] ? ' selected' : '') + '>' + esc(pl[0]) + '</option>'; }).join("") +
-    '</select><p class="tip">Sunrise, sunset and the moon are worked out on this phone. Your spot is rounded to about 7 miles. For the weather stamp, only that rounded spot goes to Open-Meteo, a free weather service. Nothing else leaves the phone.</p></div>';
+    '</select><p class="tip">Sunrise, sunset and the moon are worked out on this phone. Your exact spot is used on the phone to name the town and is never saved or sent. For the weather stamp, only a spot rounded to about 7 miles goes to Open-Meteo, a free weather service. Nothing else leaves the phone.</p></div>';
   h += '<div class="card"><h3>Nightly reminder at 9 PM</h3><ol class="steps">' +
     '<li>Open the Shortcuts app and tap <b>Automation</b>, then <b>+</b> (or New Automation).</li>' +
     '<li>Pick <b>Time of Day</b>, set <b>9:00 PM</b>, <b>Daily</b>, and choose <b>Run Immediately</b>. Tap Next.</li>' +
