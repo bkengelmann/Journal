@@ -26,7 +26,19 @@ button,input,textarea,select{font:inherit;color:inherit}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
 button,a,label,input,textarea,select,.lock,.pad{touch-action:manipulation}
 .pad button{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-.sunwrap{display:flex;flex-direction:column;gap:2px;margin-top:-2px}
+.sunwrap{display:flex;flex-direction:column;gap:4px;margin-top:2px}
+.dayline{font-size:15px;line-height:1.35;color:var(--ink);display:flex;flex-wrap:wrap;align-items:baseline;gap:0 7px}
+.dayline .dot{color:var(--muted)}
+.skyline{font-size:14px;line-height:1.3;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-variant-numeric:tabular-nums}
+.sky{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sky svg{width:18px;height:18px;flex:0 0 auto;color:var(--accent)}
+details.steps{font-size:15px}
+details.steps summary{color:var(--accent);cursor:pointer;padding:4px 0;font-weight:500}
+details.steps ol{margin:6px 0 8px;padding-left:22px;display:flex;flex-direction:column;gap:6px}
+a.btn{text-decoration:none;color:inherit;display:inline-block}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.wrap{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.iconbtn{min-height:40px;min-width:44px}
 table.week td,table.week th{padding:5px 6px;text-align:center}
 table.week td.tagcell{text-align:left;font-size:12px;color:var(--muted)}
 table.week .linkbtn{font-size:14px}
@@ -244,7 +256,7 @@ var lastHidden = 0;
 var inFrame = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
 
 function fresh(){
-  return { v:1, entries:{}, customTags:[], planned:[], settings:{ pinHash:"", pinSalt:"", lastBackup:"", backupSnooze:"", rotShift:{}, place:"Sioux Falls, SD", useLoc:true, loc:null, locNo:false } };
+  return { v:1, entries:{}, customTags:[], planned:[], settings:{ pinHash:"", pinSalt:"", lastBackup:"", backupSnooze:"", rotShift:{}, place:"Sioux Falls, SD", useLoc:true, loc:null, locNo:false, useShortcut:false } };
 }
 function load(){
   var s = null;
@@ -286,10 +298,10 @@ function relDay(k){
   if (n > 1 && n < 7) return n + " days ago"; if (n < 0 && n > -7) return WD[parseKey(k).getDay()];
   return fmtShort(k);
 }
+var SYN = 29.530588853;
+function moonAge(k){ var d = parseKey(k); d.setHours(21); var ref = Date.UTC(2000,0,6,18,14); return (((d.getTime() - ref) / 864e5) % SYN + SYN) % SYN; }
 function moon(k){
-  var d = parseKey(k); d.setHours(21);
-  var syn = 29.530588853, ref = Date.UTC(2000,0,6,18,14);
-  var age = (((d.getTime() - ref) / 864e5) % syn + syn) % syn;
+  var age = moonAge(k);
   var names = [[1.84,"New moon"],[5.53,"Waxing crescent"],[9.22,"First quarter"],[12.91,"Waxing gibbous"],[16.61,"Full moon"],[20.30,"Waning gibbous"],[23.99,"Last quarter"],[27.68,"Waning crescent"],[99,"New moon"]];
   for (var i=0;i<names.length;i++) if (age < names[i][0]) return names[i][1];
   return "";
@@ -298,15 +310,37 @@ var CITIES = "Sioux Falls|SD|43.546|-96.731;Brandon|SD|43.595|-96.572;Harrisburg
 var HOME = CITIES[0][0];
 function placeOf(name){ for (var i=0;i<CITIES.length;i++) if (CITIES[i][0] === name) return CITIES[i]; return CITIES[0]; }
 function kmBetween(a1, o1, a2, o2){ var r = Math.PI/180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r; return Math.sqrt(x*x + y*y) * 6371; }
+/* Rough city sizes (km from the center to the edge). A spot inside a big city's edge is named for that city, not for a nearby small town. Small towns count as 2.5 km. */
+var SIZE = {"Sioux Falls, SD":11,"Rapid City, SD":9,"Brandon, SD":3.5,"Harrisburg, SD":3,"Aberdeen, SD":5,"Brookings, SD":5,"Watertown, SD":5,"Mitchell, SD":4.5,"Yankton, SD":4.5,"Pierre, SD":4,"Huron, SD":4,"Vermillion, SD":3.5,"Spearfish, SD":4,"Box Elder, SD":3,
+  "Fargo, ND":10,"Bismarck, ND":8,"Grand Forks, ND":7,"Minot, ND":6,"Sioux City, IA":9,"Minneapolis, MN":13,"St. Paul, MN":10,"Rochester, MN":9,"Duluth, MN":10,"St. Cloud, MN":7,"Mankato, MN":6,
+  "Omaha, NE":15,"Lincoln, NE":11,"Des Moines, IA":12,"Cedar Rapids, IA":9,"Council Bluffs, IA":7,"Denver, CO":18,"Colorado Springs, CO":15,"Kansas City, MO":20,"St. Louis, MO":14,"Chicago, IL":22,
+  "Milwaukee, WI":14,"Detroit, MI":16,"New York, NY":22,"Los Angeles, CA":30,"Houston, TX":30,"Dallas, TX":22,"Fort Worth, TX":18,"Austin, TX":18,"San Antonio, TX":22,"Phoenix, AZ":25,"Las Vegas, NV":15,
+  "Atlanta, GA":15,"Nashville, TN":18,"New Orleans, LA":11,"Metairie, LA":6,"Baton Rouge, LA":10,"Seattle, WA":13,"Portland, OR":13,"San Diego, CA":18,"San Francisco, CA":8,"Salt Lake City, UT":10,
+  "Oklahoma City, OK":20,"Tulsa, OK":14,"Wichita, KS":13,"Albuquerque, NM":14,"Boise, ID":10,"Billings, MT":9,"Indianapolis, IN":18,"Columbus, OH":16,"Memphis, TN":18,"Jacksonville, FL":22,"Charlotte, NC":18,
+  "Philadelphia, PA":14,"Washington, DC":10,"Boston, MA":9,"Miami, FL":10,"Tampa, FL":12,"Orlando, FL":12,"El Paso, TX":16,"Tucson, AZ":15,"Sacramento, CA":12,"San Jose, CA":14,"Louisville, KY":15,
+  "Baltimore, MD":10,"Pittsburgh, PA":9,"Cleveland, OH":10,"Cincinnati, OH":10,"Raleigh, NC":13,"Birmingham, AL":13,"Little Rock, AR":12,"Spokane, WA":10,"Reno, NV":10,"Madison, WI":10,"Green Bay, WI":9,
+  "Grand Rapids, MI":9,"Springfield, MO":10,"Topeka, KS":9,"Shreveport, LA":11,"Lafayette, LA":9,"Anchorage, AK":12,"Honolulu, HI":10};
+function sizeOf(name){ return SIZE[name] || 2.5; }
 /* Name a spot from the built-in list, without asking any service. */
 function nearestCity(lat, lng){
-  var best = null, bd = 1e9;
-  CITIES.forEach(function(c){ var d = kmBetween(lat, lng, c[1], c[2]); if (d < bd) { bd = d; best = c; } });
-  if (best && bd <= 30) return best[0];
-  if (best && bd <= 120) return "near " + best[0];
+  var best = null, bs = 1e9;
+  CITIES.forEach(function(c){ var s = kmBetween(lat, lng, c[1], c[2]) - sizeOf(c[0]); if (s < bs) { bs = s; best = c; } });
+  if (best && bs <= 25) return best[0];
+  if (best && bs <= 110) return "near " + best[0];
   return Math.abs(lat).toFixed(1) + "°" + (lat >= 0 ? "N" : "S") + " " + Math.abs(lng).toFixed(1) + "°" + (lng >= 0 ? "E" : "W");
 }
 function round1(x){ return Math.round(x * 10) / 10; }
+function cityShort(n){ return String(n || "").replace(/, [A-Z]{2}$/, ""); }
+/* One-time fix: places named before city sizes were used (Tea instead of Sioux Falls). */
+function fixPlaces(){
+  var st = S.settings, changed = false;
+  if (st.placeV >= 2) return;
+  st.placeV = 2;
+  Object.keys(S.entries).forEach(function(k){ var e = S.entries[k];
+    if (e && e.ll && e.place && !e.sample) { var n = nearestCity(e.ll[0], e.ll[1]); if (n !== e.place) { e.place = n; changed = true; } } });
+  if (st.loc && typeof st.loc.lat === "number") { st.loc.city = nearestCity(st.loc.lat, st.loc.lng); st.loc.at = 0; changed = true; }
+  if (changed) save();
+}
 /* Where you are now: the phone's location (rounded to about 7 miles) when it is on and known, otherwise the city picked in Settings. */
 function curPlace(){
   var st = S.settings, l = st.loc;
@@ -323,8 +357,8 @@ function refreshLocation(force){
   try {
     navigator.geolocation.getCurrentPosition(function(pos){
       locBusy = false;
-      var lat = round1(pos.coords.latitude), lng = round1(pos.coords.longitude);
-      st.loc = { lat:lat, lng:lng, city:nearestCity(lat, lng), at:Date.now() }; st.locNo = false; st.locErr = false; save();
+      var la = pos.coords.latitude, lo = pos.coords.longitude, lat = round1(la), lng = round1(lo);
+      st.loc = { lat:lat, lng:lng, city:nearestCity(la, lo), at:Date.now() }; st.locNo = false; st.locErr = false; save();
       stampEntry(today(), true); afterPlaceChange();
     }, function(err){
       locBusy = false; st.locNo = !!(err && err.code === 1); st.locErr = !st.locNo; save(); afterPlaceChange();
@@ -390,11 +424,27 @@ function sunTimes(k, lat, lng){
   return out;
 }
 function wxText(w){ return w ? Math.round(w.t) + "°F " + wxWord(w.c).toLowerCase() + (typeof w.p === "number" ? " · " + w.p.toFixed(2) + " inHg" : "") : ""; }
+var ICON_RISE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 4v7M9.2 6.8 12 4l2.8 2.8M4.6 14.6l1.5.9M19.4 14.6l-1.5.9"/></svg>';
+var ICON_SET = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 4v7M9.2 8.2 12 11l2.8-2.8M4.6 14.6l1.5.9M19.4 14.6l-1.5.9"/></svg>';
+/* The moon drawn as it looks tonight: lit on the right while waxing, on the left while waning. */
+function moonIcon(k){
+  var a = moonAge(k) / SYN, c = Math.cos(2 * Math.PI * a), rx = (Math.abs(c) * 8).toFixed(2);
+  var waxing = a < 0.5, crescent = c > 0;
+  var limb = waxing ? 1 : 0, term = waxing ? (crescent ? 0 : 1) : (crescent ? 1 : 0);
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".55"/>' +
+    '<path d="M12 4A8 8 0 0 ' + limb + ' 12 20A' + rx + ' 8 0 0 ' + term + ' 12 4Z" fill="currentColor"/></svg>';
+}
 function sunLine(k){
   var pl = placeFor(k), s = sunTimes(k, pl.lat, pl.lng), e = S.entries[k] || {};
   var r = s.rise == null ? "none" : clockOf(s.rise), st = s.set == null ? "none" : clockOf(s.set);
-  return '<div id="sunline" class="sunwrap"><div class="daymeta mono"><span>Sunrise ' + esc(r) + '</span><span>Sunset ' + esc(st) + '</span><span>' + esc(moon(k)) + '</span></div>' +
-    '<div class="daymeta mono"><span>' + esc(pl.city) + '</span>' + (e.wx ? '<span>' + esc(wxText(e.wx)) + '</span>' : '') + '</div></div>';
+  var bits = [];
+  if (k === today()) bits.push(fmt(k));
+  bits.push(cityShort(pl.city));
+  if (e.wx) bits.push(Math.round(e.wx.t) + "°F " + wxWord(e.wx.c).toLowerCase());
+  return '<div id="sunline" class="sunwrap"><div class="dayline">' + bits.map(function(x){ return '<span>' + esc(x) + '</span>'; }).join('<span class="dot" aria-hidden="true">·</span>') + '</div>' +
+    '<div class="skyline"><span class="sky">' + ICON_RISE + '<span class="vh">Sunrise </span>' + esc(r) + '</span>' +
+    '<span class="sky">' + ICON_SET + '<span class="vh">Sunset </span>' + esc(st) + '</span>' +
+    '<span class="sky">' + moonIcon(k) + esc(moon(k)) + '</span></div></div>';
 }
 function updateSunline(){ var el = $("#sunline"); if (el) el.outerHTML = sunLine(editing); }
 function dayOfYear(k){ var y = Number(k.slice(0,4)); return diff(y + "-01-01", k) + 1; }
@@ -594,10 +644,9 @@ function backupDue(){
 function renderWrite(){
   var k = editing, e = S.entries[k] || {}, t = today();
   var isToday = k === t;
-  var st = streak();
   var html = '<div class="dayhead">' +
     '<h1>' + (isToday ? "Tonight" : esc(fmt(k, true))) + '</h1>' +
-    '<div class="daymeta mono"><span>' + esc(fmt(k, true)) + '</span><span>Day ' + dayOfYear(k) + '</span>' + (st ? '<span><b>' + st + '</b> day streak</span>' : '') + '</div>' + sunLine(k) +
+    sunLine(k) +
     '<div class="inline" style="align-items:center">' +
       (isToday ? '' : '<button type="button" class="linkbtn" id="backToday">Back to tonight</button>') +
       '<label class="tip" for="datePick">Write for another day</label>' +
@@ -719,7 +768,7 @@ function weekCard(endK, e){
 function entryRow(k){
   var e = S.entries[k];
   var dots = METRICS.map(function(m){ return e[m[0]] ? '<span>' + m[1] + ' <b>' + e[m[0]] + '</b></span>' : ""; }).join("") +
-    (e.wx ? '<span>' + esc(Math.round(e.wx.t) + '°F ' + wxWord(e.wx.c).toLowerCase()) + '</span>' : "") +
+    (e.wx ? '<span>' + esc(wxText(e.wx)) + '</span>' : "") +
     (e.place && e.place !== homeCity() ? '<span>' + esc(e.place) + '</span>' : "");
   return '<button type="button" class="entry" data-open="' + k + '"><div class="eh"><span class="ed">' + esc(fmt(k, true)) + '</span>' + (e.sample ? '<span class="tip">sample</span>' : '') + '</div>' +
     (dots ? '<div class="dots mono">' + dots + '</div>' : "") +
@@ -883,7 +932,7 @@ function renderMonth(){
   var avg = function(ks, f){ return mean(ks.map(function(k){ return S.entries[k][f]; }).filter(Boolean)); };
   var lng = 0, run = 0;
   for (var d=1; d<=dim; d++){ var kk = ym + "-" + pad(d); if (hasContent(S.entries[kk])) { run++; lng = Math.max(lng, run); } else run = 0; }
-  h += '<div class="card"><h3>Summary</h3><p class="mono">' + keys.length + ' of ' + dim + ' days logged · longest streak ' + lng + '</p><div class="stat3">' +
+  h += '<div class="card"><h3>Summary</h3><p class="mono">' + keys.length + ' of ' + dim + ' days logged · longest streak ' + lng + (ym === today().slice(0,7) && streak() ? ' · current streak ' + streak() : '') + '</p><div class="stat3">' +
     METRICS.map(function(mm){ var a = avg(keys, mm[0]), b = avg(pkeys, mm[0]); var dl = (a != null && b != null) ? a - b : null;
       return '<div class="stat"><span class="v">' + f1(a) + '</span><span class="l">' + mm[1] + '</span>' + (dl != null ? '<span class="d mono ' + (dl >= 0.05 ? "up" : dl <= -0.05 ? "down" : "muted") + '">' + (dl >= 0 ? "+" : "") + f1(dl) + ' vs ' + MON[Number(prevMonth(ym).slice(5)) - 1] + '</span>' : "") + '</div>'; }).join("") + '</div>';
   h += '<div><div class="strip" aria-label="Mood by day">';
@@ -925,10 +974,21 @@ function renderSettings(msg){
       '<p>Off. Add a 4-digit passcode so nobody can read it by picking up your phone.</p><div class="inline"><button class="btn primary" type="button" data-act="setPin">Set passcode</button></div>') +
     '<p class="tip">This is a privacy screen. Entries are stored on the phone without encryption, so anyone with your unlocked phone and some know-how could still read them.</p></div>';
   h += '<div class="card"><h3>Backup</h3><p>' + real + (real === 1 ? ' day' : ' days') + ' in your journal. Last backup: <span class="mono">' + (st.lastBackup ? esc(fmtShort(st.lastBackup)) : "never") + '</span>.</p>' +
-    '<p class="tip">Everything lives only on this phone. Save a backup to Files or iCloud Drive once a month; the app reminds you when it is due.</p>' +
-    '<div class="inline"><button class="btn primary" type="button" data-act="backup">Back up now</button><button class="btn" type="button" data-act="copyBackup">Copy backup text</button></div>' +
+    '<p class="tip">Everything lives only on this phone, so back up once a month; the app reminds you when it is due. The file is always called ' + esc(BK_NAME) + '.</p>' +
+    '<label class="inline toggle"><input type="checkbox" id="useShortcut"' + (st.useShortcut ? ' checked' : '') + '> One-tap backup with my Shortcut</label>' +
+    '<p class="tip">' + (st.useShortcut ? 'Back up now copies your journal and runs the ' + esc(SC_NAME) + ' Shortcut, which saves over the same file. No folder to pick.' : 'Turn this on after you set up the Shortcut below. Then Back up now saves over one file in one tap.') + '</p>' +
+    '<details class="steps"' + (st.useShortcut ? '' : ' open') + '><summary>Set up the Shortcut (one time)</summary><ol>' +
+      '<li>Open the Shortcuts app and tap <b>+</b>.</li>' +
+      '<li>Tap the name at the top and call it <b>' + esc(SC_NAME) + '</b>, spelled just like that.</li>' +
+      '<li>Search for <b>Get Clipboard</b> and add it.</li>' +
+      '<li>Search for <b>Save File</b> and add it under Get Clipboard.</li>' +
+      '<li>In Save File, tap the folder name and pick where the backup lives, like a folder in iCloud Drive.</li>' +
+      '<li>Tap the arrow on Save File. Turn off <b>Ask Where to Save</b>, type <b>' + esc(BK_NAME) + '</b> in Subpath, and turn on <b>Overwrite If File Exists</b>.</li>' +
+      '<li>Tap Done, then turn on One-tap backup here.</li>' +
+    '</ol><p class="tip">The first time, your iPhone may ask to open Shortcuts or to allow pasting. Tap Open and Allow.</p></details>' +
+    '<div class="inline"><button class="btn primary" type="button" data-act="backup">Back up now</button>' + (st.useShortcut ? '<button class="btn" type="button" data-act="backupFile">Save as a file</button>' : '') + '<button class="btn" type="button" data-act="copyBackup">Copy backup text</button></div>' +
     '<div id="backupOut"></div>' +
-    '<div class="hr"></div><h3>Restore</h3><p class="tip">Adds entries from a backup. Where both have the same day, the newer edit wins.</p>' +
+    '<div class="hr"></div><h3>Restore</h3><p class="tip">Pick ' + esc(BK_NAME) + ' from where you saved it. Restoring adds entries from the backup; where both have the same day, the newer edit wins.</p>' +
     '<label class="btn" style="align-self:flex-start">Choose backup file<input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></label>' +
     '<textarea id="importText" rows="2" placeholder="Or paste backup text here"></textarea><button class="btn" type="button" data-act="importText" style="align-self:flex-start">Restore from text</button></div>';
   var cp = curPlace(), locNow = st.useLoc && st.locNo ? 'Your phone said no to location, so the journal uses ' + esc(cp.city) + '. To allow it, open the iPhone Settings app, then Privacy &amp; Security, Location Services, Safari Websites.' :
@@ -967,14 +1027,39 @@ function copyBackup(){
   try { navigator.clipboard.writeText(data).then(function(){ done(true); }, function(){ done(false); }); }
   catch(e){ done(false); }
 }
-function backupNow(){
-  var data = backupJSON(), name = "night-journal-" + today() + ".json";
+var BK_NAME = "Night Journal Backup.json", SC_NAME = "Night Journal Backup";
+function shortcutURL(){ return "shortcuts://run-shortcut?name=" + encodeURIComponent(SC_NAME); }
+var openURL = function(u){ location.href = u; };
+/* Copy right away, inside the tap, for phones where the newer clipboard call isn't allowed. */
+function copySync(text){
+  try {
+    var ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("aria-hidden", "true");
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;font-size:16px;width:1px;height:1px";
+    document.body.appendChild(ta); ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch(e){}
+    var ok = document.execCommand ? document.execCommand("copy") : false; ta.remove(); return !!ok;
+  } catch(e){ return false; }
+}
+function runShortcutLink(){ var box = $("#backupOut"); if (box) box.innerHTML = '<a class="btn primary" id="runShortcut" href="' + shortcutURL() + '" style="align-self:flex-start">Run the Shortcut</a>'; }
+function shortcutBackup(){
+  var data = backupJSON();
+  var go = function(){
+    markBackedUp();
+    renderSettings("Journal copied and sent to your " + SC_NAME + " Shortcut. If Shortcuts didn't open, tap Run the Shortcut.");
+    runShortcutLink(); openURL(shortcutURL());
+  };
+  var fail = function(){ if (copySync(data)) return go(); renderSettings("Couldn't copy the journal for the Shortcut. Use Save as a file this time."); };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(data).then(go, fail); } catch(e){}
+  fail();
+}
+function backupNow(){ if (S.settings.useShortcut && !inFrame) return shortcutBackup(); return backupFile(); }
+function backupFile(){
+  var data = backupJSON(), name = BK_NAME;
   var openFallback = function(){ if ($("#settings").hidden) renderSettings(); copyBackup(); };
   if (!inFrame) {
     try {
       var file = new File([data], name, { type:"application/json" });
       if (navigator.canShare && navigator.canShare({ files:[file] })) {
-        navigator.share({ files:[file], title:"Night Journal backup" }).then(function(){ markBackedUp(); renderSettings("Backup shared. If you saved it to Files, it is called " + name + "."); }, function(err){ if (!err || err.name !== "AbortError") openFallback(); });
+        navigator.share({ files:[file], title:"Night Journal backup" }).then(function(){ markBackedUp(); renderSettings("Backup shared as " + name + ". If Files saves it as a new copy instead of replacing the old one, the one-tap Shortcut fixes that."); }, function(err){ if (!err || err.name !== "AbortError") openFallback(); });
         return;
       }
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type:"application/json" })); a.download = name;
@@ -1172,6 +1257,7 @@ document.addEventListener("click", function(ev){
   }
   switch (d.act) {
     case "backup": return backupNow();
+    case "backupFile": return backupFile();
     case "copyBackup": return copyBackup();
     case "copyNow": { var pre = $("#backupText"); try { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){} copyBackup(); return; }
     case "snooze": S.settings.backupSnooze = addDays(today(), 7); save(); return renderNotices();
@@ -1222,6 +1308,7 @@ document.addEventListener("touchend", function(ev){
 document.addEventListener("change", function(ev){
   var t = ev.target;
   if (t.id === "placePick") { S.settings.place = placeOf(t.value)[0]; save(); stampEntry(today()); return renderSettings(S.settings.useLoc ? "Saved. " + S.settings.place + " is used when location isn't known." : "Sunrise, sunset and weather now use " + S.settings.place + "."); }
+  if (t.id === "useShortcut") { S.settings.useShortcut = t.checked; save(); return renderSettings(t.checked ? "One-tap backup is on. Back up now runs your " + SC_NAME + " Shortcut." : "One-tap backup is off. Back up now saves a file."); }
   if (t.id === "useLoc") { S.settings.useLoc = t.checked; save(); if (t.checked) refreshLocation(true); else stampEntry(today()); return renderSettings(t.checked ? "The journal will follow the city you're in." : "Location is off."); }
   if (t.id === "datePick" && t.value) { var v = t.value > today() ? today() : t.value; return openDay(v); }
   if (t.id === "importFile" && t.files && t.files[0]) {
@@ -1268,12 +1355,13 @@ window.addEventListener("pagehide", flush);
 })();
 
 render();
+fixPlaces();
 lockNow();
 refreshLocation(false);
 if (!inFrame && "serviceWorker" in navigator && location.protocol === "https:") {
   try { navigator.serviceWorker.register("sw.js").catch(function(){}); } catch(e){}
 }
-window.__journal = { get state(){ return S; }, render: render, go: go, openDay: openDay, importData: importData, backupJSON: backupJSON, headsUp: headsUp, aftermath: aftermath, headline: headline, today: today, loadSample: loadSample, sunTimes: sunTimes, nearestCity: nearestCity, stampEntry: stampEntry, curPlace: curPlace, refreshLocation: refreshLocation, findings: function(){ return [pressureFinding(), skyFinding(), moonFinding(), awayFinding()]; } };
+window.__journal = { get state(){ return S; }, render: render, go: go, openDay: openDay, importData: importData, backupJSON: backupJSON, headsUp: headsUp, aftermath: aftermath, headline: headline, today: today, loadSample: loadSample, fixPlaces: fixPlaces, moonIcon: moonIcon, setOpenURL: function(f){ openURL = f; }, sunTimes: sunTimes, nearestCity: nearestCity, stampEntry: stampEntry, curPlace: curPlace, refreshLocation: refreshLocation, findings: function(){ return [pressureFinding(), skyFinding(), moonFinding(), awayFinding()]; } };
 })();
 </script>
 
