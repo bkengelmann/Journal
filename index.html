@@ -324,10 +324,10 @@ function refreshLocation(force){
     navigator.geolocation.getCurrentPosition(function(pos){
       locBusy = false;
       var lat = round1(pos.coords.latitude), lng = round1(pos.coords.longitude);
-      st.loc = { lat:lat, lng:lng, city:nearestCity(lat, lng), at:Date.now() }; st.locNo = false; save();
+      st.loc = { lat:lat, lng:lng, city:nearestCity(lat, lng), at:Date.now() }; st.locNo = false; st.locErr = false; save();
       stampEntry(today(), true); afterPlaceChange();
     }, function(err){
-      locBusy = false; st.locNo = !!(err && err.code === 1); save(); afterPlaceChange();
+      locBusy = false; st.locNo = !!(err && err.code === 1); st.locErr = !st.locNo; save(); afterPlaceChange();
     }, { enableHighAccuracy:false, maximumAge:3 * 3600000, timeout:15000 });
   } catch(e){ locBusy = false; }
 }
@@ -933,6 +933,7 @@ function renderSettings(msg){
     '<textarea id="importText" rows="2" placeholder="Or paste backup text here"></textarea><button class="btn" type="button" data-act="importText" style="align-self:flex-start">Restore from text</button></div>';
   var cp = curPlace(), locNow = st.useLoc && st.locNo ? 'Your phone said no to location, so the journal uses ' + esc(cp.city) + '. To allow it, open the iPhone Settings app, then Privacy &amp; Security, Location Services, Safari Websites.' :
     st.useLoc && st.loc ? 'Now: ' + esc(st.loc.city) + ', checked at ' + esc(clockOf(st.loc.at)) + '.' :
+    st.useLoc && st.locErr ? 'Couldn\'t find your location just now, so the journal uses ' + esc(cp.city) + '.' :
     st.useLoc ? 'Waiting for your phone\'s location. Until then it uses ' + esc(cp.city) + '.' : 'Off. The journal uses ' + esc(cp.city) + '.';
   h += '<div class="card"><h3>Location, sun and weather</h3><label class="inline toggle"><input type="checkbox" id="useLoc"' + (st.useLoc ? ' checked' : '') + '> Follow the city I\'m in</label><p>' + locNow + '</p>' +
     (st.useLoc ? '<button class="btn" type="button" data-act="locNow" style="align-self:flex-start">Update location now</button>' : '') +
@@ -1175,7 +1176,7 @@ document.addEventListener("click", function(ev){
     case "copyNow": { var pre = $("#backupText"); try { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){} copyBackup(); return; }
     case "snooze": S.settings.backupSnooze = addDays(today(), 7); save(); return renderNotices();
     case "saveEntry": return saveEntry();
-    case "locNow": refreshLocation(true); return renderSettings("Checking your location.");
+    case "locNow": S.settings.locErr = false; refreshLocation(true); return renderSettings("Checking your location.");
     case "loadSample": return loadSample();
     case "clearSample": return clearSample();
     case "setPin": return showLock("set1");
