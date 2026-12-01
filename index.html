@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Journal">
@@ -23,6 +23,15 @@
 html,body{background:var(--bg)}
 body{margin:0;color:var(--ink);font:400 16px/1.5 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 button,input,textarea,select{font:inherit;color:inherit}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
+button,a,label,input,textarea,select,.lock,.pad{touch-action:manipulation}
+.pad button{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.sunwrap{display:flex;flex-direction:column;gap:2px;margin-top:-2px}
+table.week td,table.week th{padding:5px 6px;text-align:center}
+table.week td.tagcell{text-align:left;font-size:12px;color:var(--muted)}
+table.week .linkbtn{font-size:14px}
+.toggle{align-items:center;gap:10px;font-size:16px}
+.toggle input{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -230,11 +239,12 @@ var editing = today();
 var monthCursor = today().slice(0,7);
 var pastLimit = 40;
 var pastQuery = "";
+var pastTag = "";
 var lastHidden = 0;
 var inFrame = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
 
 function fresh(){
-  return { v:1, entries:{}, customTags:[], planned:[], settings:{ pinHash:"", pinSalt:"", lastBackup:"", backupSnooze:"", rotShift:{} } };
+  return { v:1, entries:{}, customTags:[], planned:[], settings:{ pinHash:"", pinSalt:"", lastBackup:"", backupSnooze:"", rotShift:{}, place:"Sioux Falls, SD", useLoc:true, loc:null, locNo:false } };
 }
 function load(){
   var s = null;
@@ -284,6 +294,109 @@ function moon(k){
   for (var i=0;i<names.length;i++) if (age < names[i][0]) return names[i][1];
   return "";
 }
+var CITIES = "Sioux Falls|SD|43.546|-96.731;Brandon|SD|43.595|-96.572;Harrisburg|SD|43.431|-96.697;Tea|SD|43.446|-96.836;Hartford|SD|43.622|-96.943;Lennox|SD|43.354|-96.892;Canton|SD|43.301|-96.593;Dell Rapids|SD|43.826|-96.713;Beresford|SD|43.081|-96.774;Elk Point|SD|42.683|-96.681;Vermillion|SD|42.779|-96.929;Yankton|SD|42.871|-97.397;Freeman|SD|43.353|-97.438;Parker|SD|43.397|-97.136;Salem|SD|43.724|-97.389;Madison|SD|44.006|-97.114;Flandreau|SD|44.049|-96.595;Brookings|SD|44.311|-96.798;Volga|SD|44.324|-96.926;Arlington|SD|44.364|-97.133;De Smet|SD|44.388|-97.551;Howard|SD|44.011|-97.527;Mitchell|SD|43.709|-98.030;Wagner|SD|43.080|-98.293;Lake Andes|SD|43.156|-98.541;Tyndall|SD|42.993|-97.863;Armour|SD|43.319|-98.347;Plankinton|SD|43.715|-98.485;Kimball|SD|43.747|-98.958;Platte|SD|43.387|-98.844;Chamberlain|SD|43.811|-99.331;Gregory|SD|43.232|-99.420;Winner|SD|43.377|-99.859;Huron|SD|44.363|-98.214;Miller|SD|44.518|-98.988;Redfield|SD|44.876|-98.519;Watertown|SD|44.899|-97.115;Clark|SD|44.878|-97.734;Milbank|SD|45.219|-96.636;Webster|SD|45.332|-97.520;Sisseton|SD|45.665|-97.050;Britton|SD|45.792|-97.751;Aberdeen|SD|45.465|-98.487;Gettysburg|SD|45.012|-99.956;Mobridge|SD|45.537|-100.428;Highmore|SD|44.521|-99.441;Onida|SD|44.708|-100.071;Pierre|SD|44.368|-100.351;Fort Pierre|SD|44.354|-100.374;Murdo|SD|43.888|-100.712;Kadoka|SD|43.834|-101.510;Philip|SD|44.040|-101.665;Wall|SD|43.993|-102.241;Interior|SD|43.727|-101.982;Martin|SD|43.173|-101.733;Pine Ridge|SD|43.026|-102.556;Mission|SD|43.306|-100.658;Eagle Butte|SD|44.998|-101.233;Faith|SD|45.024|-102.037;Lemmon|SD|45.941|-102.159;Buffalo|SD|45.584|-103.546;Belle Fourche|SD|44.671|-103.852;Spearfish|SD|44.491|-103.859;Lead|SD|44.352|-103.765;Deadwood|SD|44.377|-103.730;Sturgis|SD|44.410|-103.509;Box Elder|SD|44.112|-103.068;Rapid City|SD|44.081|-103.231;Keystone|SD|43.896|-103.418;Hill City|SD|43.932|-103.575;Custer|SD|43.767|-103.599;Hot Springs|SD|43.432|-103.474;Fargo|ND|46.877|-96.790;Grand Forks|ND|47.925|-97.033;Jamestown|ND|46.911|-98.708;Bismarck|ND|46.809|-100.784;Minot|ND|48.233|-101.296;Dickinson|ND|46.879|-102.790;Williston|ND|48.147|-103.618;Luverne|MN|43.654|-96.213;Pipestone|MN|44.001|-96.317;Worthington|MN|43.620|-95.596;Marshall|MN|44.447|-95.788;Mankato|MN|44.164|-93.999;Rochester|MN|44.012|-92.480;Minneapolis|MN|44.978|-93.265;St. Paul|MN|44.954|-93.090;St. Cloud|MN|45.557|-94.163;Alexandria|MN|45.885|-95.377;Moorhead|MN|46.874|-96.767;Duluth|MN|46.787|-92.101;Sioux City|IA|42.500|-96.400;Le Mars|IA|42.794|-96.166;Sheldon|IA|43.181|-95.856;Spencer|IA|43.141|-95.144;Storm Lake|IA|42.641|-95.209;Council Bluffs|IA|41.262|-95.861;Ames|IA|42.034|-93.620;Des Moines|IA|41.587|-93.625;Cedar Rapids|IA|41.978|-91.666;Iowa City|IA|41.661|-91.530;Waterloo|IA|42.493|-92.343;Davenport|IA|41.524|-90.578;Dubuque|IA|42.501|-90.665;Mason City|IA|43.154|-93.201;Omaha|NE|41.257|-95.935;Lincoln|NE|40.814|-96.703;Norfolk|NE|42.028|-97.417;Columbus|NE|41.430|-97.368;Grand Island|NE|40.925|-98.342;Kearney|NE|40.699|-99.081;North Platte|NE|41.124|-100.765;Valentine|NE|42.873|-100.551;Scottsbluff|NE|41.867|-103.661;Billings|MT|45.783|-108.501;Bozeman|MT|45.680|-111.039;Helena|MT|46.589|-112.039;Great Falls|MT|47.500|-111.300;Missoula|MT|46.872|-113.994;Gillette|WY|44.291|-105.502;Sheridan|WY|44.797|-106.956;Casper|WY|42.867|-106.313;Cheyenne|WY|41.140|-104.820;Jackson|WY|43.480|-110.762;Fort Collins|CO|40.585|-105.084;Denver|CO|39.739|-104.990;Colorado Springs|CO|38.834|-104.821;Kansas City|MO|39.100|-94.579;St. Louis|MO|38.627|-90.199;Springfield|MO|37.209|-93.292;Branson|MO|36.644|-93.218;Wichita|KS|37.688|-97.336;Topeka|KS|39.048|-95.678;Oklahoma City|OK|35.468|-97.516;Tulsa|OK|36.154|-95.993;Milwaukee|WI|43.039|-87.906;Madison|WI|43.073|-89.401;Green Bay|WI|44.519|-88.020;La Crosse|WI|43.801|-91.240;Eau Claire|WI|44.811|-91.498;Chicago|IL|41.878|-87.630;Detroit|MI|42.331|-83.046;Grand Rapids|MI|42.963|-85.668;Indianapolis|IN|39.768|-86.158;Columbus|OH|39.961|-82.999;Cleveland|OH|41.499|-81.694;Cincinnati|OH|39.103|-84.512;Pittsburgh|PA|40.441|-79.996;Philadelphia|PA|39.953|-75.165;New York|NY|40.713|-74.006;Boston|MA|42.360|-71.059;Washington|DC|38.907|-77.037;Baltimore|MD|39.290|-76.612;Louisville|KY|38.253|-85.759;Nashville|TN|36.163|-86.781;Memphis|TN|35.149|-90.049;Atlanta|GA|33.749|-84.388;Savannah|GA|32.081|-81.091;Charlotte|NC|35.227|-80.843;Raleigh|NC|35.780|-78.639;Charleston|SC|32.777|-79.931;Jacksonville|FL|30.332|-81.656;Orlando|FL|28.538|-81.379;Tampa|FL|27.951|-82.457;Miami|FL|25.762|-80.192;Birmingham|AL|33.519|-86.810;Jackson|MS|32.299|-90.185;Little Rock|AR|34.746|-92.290;New Orleans|LA|29.951|-90.072;Metairie|LA|29.984|-90.153;Baton Rouge|LA|30.452|-91.187;Lafayette|LA|30.224|-92.020;Lake Charles|LA|30.226|-93.217;Shreveport|LA|32.525|-93.750;Houston|TX|29.760|-95.370;Dallas|TX|32.777|-96.797;Fort Worth|TX|32.756|-97.331;Austin|TX|30.267|-97.743;San Antonio|TX|29.424|-98.494;El Paso|TX|31.762|-106.485;Albuquerque|NM|35.084|-106.651;Phoenix|AZ|33.448|-112.074;Tucson|AZ|32.222|-110.975;Las Vegas|NV|36.170|-115.140;Reno|NV|39.530|-119.814;Salt Lake City|UT|40.761|-111.891;Boise|ID|43.615|-116.202;Spokane|WA|47.659|-117.426;Seattle|WA|47.606|-122.332;Portland|OR|45.515|-122.679;Sacramento|CA|38.582|-121.494;San Francisco|CA|37.775|-122.419;San Jose|CA|37.338|-121.886;Los Angeles|CA|34.052|-118.244;San Diego|CA|32.716|-117.161;Anchorage|AK|61.218|-149.900;Honolulu|HI|21.307|-157.858".split(";").map(function(s){ var p = s.split("|"); return [p[0] + ", " + p[1], Number(p[2]), Number(p[3])]; });
+var HOME = CITIES[0][0];
+function placeOf(name){ for (var i=0;i<CITIES.length;i++) if (CITIES[i][0] === name) return CITIES[i]; return CITIES[0]; }
+function kmBetween(a1, o1, a2, o2){ var r = Math.PI/180, x = (o2 - o1) * r * Math.cos((a1 + a2) / 2 * r), y = (a2 - a1) * r; return Math.sqrt(x*x + y*y) * 6371; }
+/* Name a spot from the built-in list, without asking any service. */
+function nearestCity(lat, lng){
+  var best = null, bd = 1e9;
+  CITIES.forEach(function(c){ var d = kmBetween(lat, lng, c[1], c[2]); if (d < bd) { bd = d; best = c; } });
+  if (best && bd <= 30) return best[0];
+  if (best && bd <= 120) return "near " + best[0];
+  return Math.abs(lat).toFixed(1) + "°" + (lat >= 0 ? "N" : "S") + " " + Math.abs(lng).toFixed(1) + "°" + (lng >= 0 ? "E" : "W");
+}
+function round1(x){ return Math.round(x * 10) / 10; }
+/* Where you are now: the phone's location (rounded to about 7 miles) when it is on and known, otherwise the city picked in Settings. */
+function curPlace(){
+  var st = S.settings, l = st.loc;
+  if (st.useLoc && l && typeof l.lat === "number") return { lat:l.lat, lng:l.lng, city:l.city };
+  var c = placeOf(st.place); return { lat:c[1], lng:c[2], city:c[0] };
+}
+function placeFor(k){ var e = S.entries[k]; if (e && e.ll && e.place) return { lat:e.ll[0], lng:e.ll[1], city:e.place }; return curPlace(); }
+var locBusy = false;
+function refreshLocation(force){
+  var st = S.settings;
+  if (!st.useLoc || inFrame || locBusy || !navigator.geolocation) return;
+  if (!force && st.loc && Date.now() - (st.loc.at || 0) < 3 * 3600000) return;
+  locBusy = true;
+  try {
+    navigator.geolocation.getCurrentPosition(function(pos){
+      locBusy = false;
+      var lat = round1(pos.coords.latitude), lng = round1(pos.coords.longitude);
+      st.loc = { lat:lat, lng:lng, city:nearestCity(lat, lng), at:Date.now() }; st.locNo = false; save();
+      stampEntry(today(), true); afterPlaceChange();
+    }, function(err){
+      locBusy = false; st.locNo = !!(err && err.code === 1); save(); afterPlaceChange();
+    }, { enableHighAccuracy:false, maximumAge:3 * 3600000, timeout:15000 });
+  } catch(e){ locBusy = false; }
+}
+function afterPlaceChange(){
+  var set = $("#settings");
+  if (set && !set.hidden) return renderSettings();
+  if (view === "write") updateSunline();
+}
+/* Weather words for the codes Open-Meteo sends. */
+function wxWord(c){
+  if (c === 0) return "Clear"; if (c === 1) return "Mostly clear"; if (c === 2) return "Partly cloudy"; if (c === 3) return "Cloudy";
+  if (c === 45 || c === 48) return "Fog"; if (c >= 51 && c <= 57) return "Drizzle"; if (c >= 61 && c <= 67) return "Rain";
+  if (c >= 71 && c <= 77) return "Snow"; if (c >= 80 && c <= 82) return "Showers"; if (c === 85 || c === 86) return "Snow showers";
+  if (c >= 95) return "Thunderstorm"; return "";
+}
+function isGray(c){ return c >= 3; }
+var wxBusy = false;
+/* Save the day's place, moon and weather with today's entry. Weather comes from Open-Meteo with only the rounded spot; offline it just skips. */
+function stampEntry(k, fromLoc){
+  var e = S.entries[k];
+  if (!e || !hasContent(e) || e.sample) return;
+  e.moon = moon(k);
+  if (k !== today()) return;
+  var pl = curPlace();
+  var moved = !e.ll || e.ll[0] !== pl.lat || e.ll[1] !== pl.lng;
+  e.place = pl.city; e.ll = [pl.lat, pl.lng];
+  if (wxBusy || inFrame || !window.fetch || navigator.onLine === false) return;
+  if (e.wx && !moved && Date.now() - (e.wx.at || 0) < 3 * 3600000) return;
+  wxBusy = true;
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + pl.lat + "&longitude=" + pl.lng +
+    "&current=temperature_2m,relative_humidity_2m,pressure_msl,weather_code&temperature_unit=fahrenheit";
+  fetch(url).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+    wxBusy = false;
+    var c = d && d.current; if (!c || typeof c.temperature_2m !== "number") return;
+    var x = S.entries[k]; if (!x) return;
+    x.wx = { t:Math.round(c.temperature_2m), p:Math.round(c.pressure_msl * 0.02953 * 100) / 100, h:c.relative_humidity_2m, c:c.weather_code, at:Date.now() };
+    save(); if (view === "write" && editing === k) updateSunline();
+  }).catch(function(){ wxBusy = false; });
+}
+/* Sunrise and sunset worked out on the phone (sunrise equation, within a minute or two). Returns times in ms, or null when the sun doesn't rise or set. */
+function sunTimes(k, lat, lng){
+  var y = Number(k.slice(0,4)), m = Number(k.slice(5,7)), d = Number(k.slice(8,10));
+  var N = Math.round((Date.UTC(y,m-1,d) - Date.UTC(y,0,0)) / 864e5), rad = Math.PI/180, lh = lng/15, out = {};
+  var noon = new Date(y, m-1, d, 12).getTime();
+  [["rise",6],["set",18]].forEach(function(p){
+    var t = N + (p[1] - lh)/24, M = 0.9856*t - 3.289;
+    var L = ((M + 1.916*Math.sin(M*rad) + 0.020*Math.sin(2*M*rad) + 282.634) % 360 + 360) % 360;
+    var RA = ((Math.atan(0.91764*Math.tan(L*rad))/rad) % 360 + 360) % 360;
+    RA = (RA + (Math.floor(L/90)*90 - Math.floor(RA/90)*90)) / 15;
+    var sd = 0.39782*Math.sin(L*rad), cd = Math.cos(Math.asin(sd));
+    var cH = (Math.cos(90.833*rad) - sd*Math.sin(lat*rad)) / (cd*Math.cos(lat*rad));
+    if (cH > 1 || cH < -1) { out[p[0]] = null; return; }
+    var H = Math.acos(cH)/rad; if (p[0] === "rise") H = 360 - H; H /= 15;
+    var UT = ((H + RA - 0.06571*t - 6.622 - lh) % 24 + 24) % 24;
+    var ms = Date.UTC(y,m-1,d) + UT*36e5;
+    while (ms - noon > 432e5) ms -= 864e5;
+    while (noon - ms > 432e5) ms += 864e5;
+    out[p[0]] = ms;
+  });
+  return out;
+}
+function wxText(w){ return w ? Math.round(w.t) + "°F " + wxWord(w.c).toLowerCase() + (typeof w.p === "number" ? " · " + w.p.toFixed(2) + " inHg" : "") : ""; }
+function sunLine(k){
+  var pl = placeFor(k), s = sunTimes(k, pl.lat, pl.lng), e = S.entries[k] || {};
+  var r = s.rise == null ? "none" : clockOf(s.rise), st = s.set == null ? "none" : clockOf(s.set);
+  return '<div id="sunline" class="sunwrap"><div class="daymeta mono"><span>Sunrise ' + esc(r) + '</span><span>Sunset ' + esc(st) + '</span><span>' + esc(moon(k)) + '</span></div>' +
+    '<div class="daymeta mono"><span>' + esc(pl.city) + '</span>' + (e.wx ? '<span>' + esc(wxText(e.wx)) + '</span>' : '') + '</div></div>';
+}
+function updateSunline(){ var el = $("#sunline"); if (el) el.outerHTML = sunLine(editing); }
 function dayOfYear(k){ var y = Number(k.slice(0,4)); return diff(y + "-01-01", k) + 1; }
 
 /* ---------- helpers ---------- */
@@ -299,7 +412,7 @@ function allTags(){
   Object.keys(S.entries).forEach(function(k){ (S.entries[k].tags || []).forEach(function(t){ if (!seen[t]) { seen[t] = 1; out.push(t); } }); });
   return out;
 }
-function textOf(e){ return [e.a1, e.a2, e.a3, e.ra, e.note, e.followNote].filter(Boolean).join(" \n"); }
+function textOf(e){ return [e.a1, e.a2, e.a3, e.ra, e.note, e.followNote, e.wk].filter(Boolean).join(" \n"); }
 function hasContent(e){
   if (!e) return false;
   return !!(e.sleep || e.energy || e.mood || (e.tags && e.tags.length) || textOf(e).trim() || (e.follow && Object.keys(e.follow).length));
@@ -316,7 +429,7 @@ function hashStr(s){ var h = 2166136261; for (var i=0;i<s.length;i++){ h ^= s.ch
 var saveTimer = null;
 function touch(k){
   var e = S.entries[k];
-  if (e) { e.updated = Date.now(); if (e.sample) delete e.sample; if (!hasContent(e)) delete S.entries[k]; }
+  if (e) { e.updated = Date.now(); if (e.sample) delete e.sample; if (!hasContent(e)) delete S.entries[k]; else stampEntry(k); }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function(){ save(); flashSaved(); }, 350);
   askPersist();
@@ -339,7 +452,7 @@ function saveEntry(){
   var e = S.entries[editing], el = $("#saved"), btn = $("#saveBtn");
   if (!e || !hasContent(e)) { if (el) el.textContent = "Nothing to save yet. Start with the check-in taps."; return; }
   if (e.sample) delete e.sample;
-  e.updated = Date.now(); save(); askPersist();
+  e.updated = Date.now(); stampEntry(editing); save(); askPersist();
   if (el) el.textContent = memoryOnly ? savedText(editing) : "Saved on this phone at " + clockOf(e.updated) + ".";
   if (btn && !memoryOnly) { btn.textContent = "Saved"; clearTimeout(btn._t); btn._t = setTimeout(function(){ btn.textContent = "Save entry"; }, 1800); }
 }
@@ -484,11 +597,11 @@ function renderWrite(){
   var st = streak();
   var html = '<div class="dayhead">' +
     '<h1>' + (isToday ? "Tonight" : esc(fmt(k, true))) + '</h1>' +
-    '<div class="daymeta mono"><span>' + esc(fmt(k, true)) + '</span><span>Day ' + dayOfYear(k) + '</span><span>' + esc(moon(k)) + '</span>' + (st ? '<span><b>' + st + '</b> day streak</span>' : '') + '</div>' +
+    '<div class="daymeta mono"><span>' + esc(fmt(k, true)) + '</span><span>Day ' + dayOfYear(k) + '</span>' + (st ? '<span><b>' + st + '</b> day streak</span>' : '') + '</div>' + sunLine(k) +
     '<div class="inline" style="align-items:center">' +
       (isToday ? '' : '<button type="button" class="linkbtn" id="backToday">Back to tonight</button>') +
       '<label class="tip" for="datePick">Write for another day</label>' +
-      '<input type="date" id="datePick" value="' + k + '" max="' + t + '" style="flex:0 1 170px;width:auto;padding:6px 10px;font-size:14px">' +
+      '<input type="date" id="datePick" value="' + k + '" max="' + t + '" style="flex:0 1 170px;width:auto;padding:6px 10px;font-size:16px">' +
     '</div></div>';
   html += '<div id="notices"></div><div id="heads"></div><div id="followCard"></div>';
   html += '<div class="card" id="checkin"><h3>Check-in</h3>';
@@ -504,6 +617,7 @@ function renderWrite(){
     '<button type="button" class="linkbtn" id="planToggle" style="align-self:flex-start">Plan something ahead</button>' +
     '<form class="inline" id="planForm" hidden><select id="planTag" aria-label="Tag to plan"></select><input type="date" id="planDate" aria-label="Date"><button class="btn primary" type="submit">Plan it</button></form>' +
     '<div id="planList"></div></div>';
+  if (parseKey(k).getDay() === 0) html += weekCard(k, e);
   html += '<div class="card" id="prompts"><h3>Write</h3>';
   USUAL.forEach(function(u){
     html += '<div class="q"><label for="t-' + u[0] + '">' + esc(u[1]) + '</label><textarea id="t-' + u[0] + '" data-field="' + u[0] + '" rows="2" autocapitalize="sentences" spellcheck="true">' + esc(e[u[0]] || "") + '</textarea></div>';
@@ -585,10 +699,28 @@ function renderPlans(){
   box.innerHTML = list.length ? '<div class="chips">' + list.map(function(p){ return '<span class="chip">' + esc(p.tag) + ' · ' + esc(relDay(p.date)) + ' <button type="button" class="linkbtn" data-unplan="' + esc(p.id) + '" aria-label="Remove plan">remove</button></span>'; }).join("") + '</div>' : "";
 }
 
+/* ---------- week ---------- */
+function weekCard(endK, e){
+  var base = baseline(), days = [], h = '<div class="card weekcard"><h3>' + (e ? 'Your week' : 'Last 7 days') + '</h3><div class="tablewrap"><table class="mini week"><thead><tr><th></th><th>Sleep</th><th>Energy</th><th>Mood</th><th>Tags</th></tr></thead><tbody>';
+  for (var i = 6; i >= 0; i--) {
+    var k = addDays(endK, -i), x = S.entries[k] || {}; days.push(x);
+    h += '<tr><td><button type="button" class="linkbtn" data-open="' + k + '">' + WD[parseKey(k).getDay()].slice(0,3) + '</button></td>' +
+      METRICS.map(function(m){ return '<td class="mono">' + (x[m[0]] || "–") + '</td>'; }).join("") +
+      '<td class="tagcell">' + esc((x.tags || []).join(", ")) + '</td></tr>';
+  }
+  h += '</tbody></table></div>';
+  var avg = METRICS.map(function(m){ var a = days.map(function(x){ return x[m[0]]; }).filter(Boolean); return { m:m, n:a.length, v:mean(a), u:base[m[0]].mean }; });
+  if (avg.some(function(a){ return a.n; })) h += '<p class="tip mono">Week average: ' + avg.map(function(a){ return a.m[1] + ' ' + f1(a.v) + (a.u != null && a.n ? ' (usual ' + f1(a.u) + ')' : ''); }).join(' · ') + '</p>';
+  else h += '<p class="empty">No check-ins this week yet.</p>';
+  if (e) h += '<div class="q"><label for="t-wk">Looking back on the week, what stood out?</label><textarea id="t-wk" data-field="wk" rows="2" autocapitalize="sentences">' + esc(e.wk || "") + '</textarea></div>';
+  return h + '</div>';
+}
 /* ---------- look back ---------- */
 function entryRow(k){
   var e = S.entries[k];
-  var dots = METRICS.map(function(m){ return e[m[0]] ? '<span>' + m[1] + ' <b>' + e[m[0]] + '</b></span>' : ""; }).join("");
+  var dots = METRICS.map(function(m){ return e[m[0]] ? '<span>' + m[1] + ' <b>' + e[m[0]] + '</b></span>' : ""; }).join("") +
+    (e.wx ? '<span>' + esc(Math.round(e.wx.t) + '°F ' + wxWord(e.wx.c).toLowerCase()) + '</span>' : "") +
+    (e.place && e.place !== homeCity() ? '<span>' + esc(e.place) + '</span>' : "");
   return '<button type="button" class="entry" data-open="' + k + '"><div class="eh"><span class="ed">' + esc(fmt(k, true)) + '</span>' + (e.sample ? '<span class="tip">sample</span>' : '') + '</div>' +
     (dots ? '<div class="dots mono">' + dots + '</div>' : "") +
     ((e.tags && e.tags.length) ? '<div class="tagline">' + esc(e.tags.join(" · ")) + '</div>' : "") +
@@ -601,18 +733,25 @@ function renderPast(){
   if (otd.length) h += otd.map(entryRow).join("");
   else h += '<p class="empty">Entries from this week in past years will show here. Next year, tonight\'s entry will be one of them.</p>';
   h += '</div>';
-  h += '<div class="card"><h3>All entries</h3><input type="search" id="pastSearch" placeholder="Search words or tags" value="' + esc(pastQuery) + '" aria-label="Search entries"><div id="pastList"></div></div>';
+  h += weekCard(t, null);
+  var counts = {}; sortedKeys().forEach(function(k){ (S.entries[k].tags || []).forEach(function(tg){ counts[tg] = (counts[tg] || 0) + 1; }); });
+  var used = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a] || (a < b ? -1 : 1); });
+  if (pastTag && !counts[pastTag]) pastTag = "";
+  h += '<div class="card"><h3>All entries</h3><input type="search" id="pastSearch" placeholder="Search words, tags or places" value="' + esc(pastQuery) + '" aria-label="Search entries">' +
+    (used.length ? '<div class="chips" role="group" aria-label="Show one tag">' + used.map(function(tg){ return '<button type="button" class="chip" data-pasttag="' + esc(tg) + '" aria-pressed="' + (pastTag === tg) + '">' + esc(tg) + ' <span class="mono muted">' + counts[tg] + '</span></button>'; }).join("") + '</div>' : '') +
+    '<div id="pastList"></div></div>';
   $("#v-past").innerHTML = h;
   renderPastList();
 }
 function renderPastList(){
   var q = pastQuery.trim().toLowerCase();
   var keys = sortedKeys().reverse().filter(function(k){
-    if (!q) return true;
     var e = S.entries[k];
-    return (textOf(e) + " " + (e.tags || []).join(" ")).toLowerCase().indexOf(q) >= 0;
+    if (pastTag && (e.tags || []).indexOf(pastTag) < 0) return false;
+    if (!q) return true;
+    return (textOf(e) + " " + (e.tags || []).join(" ") + " " + (e.place || "") + " " + (e.wx ? wxWord(e.wx.c) : "")).toLowerCase().indexOf(q) >= 0;
   });
-  var h = keys.length ? '<p class="tip">' + keys.length + (keys.length === 1 ? " day" : " days") + (q ? " match" : " logged") + '</p>' : '<p class="empty">' + (q ? "Nothing matches that." : "No entries yet.") + '</p>';
+  var h = keys.length ? '<p class="tip">' + keys.length + (keys.length === 1 ? " day" : " days") + ((q || pastTag) ? " match" : " logged") + '</p>' : '<p class="empty">' + ((q || pastTag) ? "Nothing matches that." : "No entries yet.") + '</p>';
   h += keys.slice(0, pastLimit).map(entryRow).join("");
   if (keys.length > pastLimit) h += '<button type="button" class="btn" id="moreEntries">Show more</button>';
   $("#pastList").innerHTML = h;
@@ -625,7 +764,7 @@ function renderPatterns(){
   var checks = keys.filter(function(k){ var e = S.entries[k]; return e.sleep || e.energy || e.mood; }).length;
   if (checks < 5) {
     h += '<div class="card"><p class="empty">Patterns start to show after about two weeks of check-ins. You have ' + checks + ' so far.</p>' +
-      '<p class="tip">The app compares the days after each tag with your usual numbers, and looks at sleep, weekdays and the words on your low days.</p></div>';
+      '<p class="tip">The app compares the days after each tag with your usual numbers, and looks at sleep, weekdays, weather, the moon, travel and the words on your low days.</p></div>';
     $("#v-patterns").innerHTML = h; return;
   }
   h += '<div class="card"><h3>Your usual</h3><div class="stat3">' + METRICS.map(function(m){ return '<div class="stat"><span class="v">' + f1(base[m[0]].mean) + '</span><span class="l">' + m[1] + '</span></div>'; }).join("") + '</div><p class="tip mono">' + checks + ' check-ins · ' + keys.length + ' days logged</p></div>';
@@ -635,6 +774,7 @@ function renderPatterns(){
   tags.forEach(function(a){ var l = headline(a); if (l) finds.push({ w: Math.abs(scoreOf(a)), html: '<div class="find"><p>' + esc(l) + '</p>' + (feelLine(a) ? '<p class="tip">' + esc(feelLine(a)) + '</p>' : "") + '<button type="button" class="linkbtn" data-tagdetail="' + esc(a.tag) + '" style="align-self:flex-start">See every time</button></div>' }); });
   var sl = sleepFinding(); if (sl) finds.push({ w: 0.9, html: '<div class="find"><p>' + esc(sl) + '</p></div>' });
   var wk = weekdayFinding(); if (wk) finds.push({ w: 0.8, html: '<div class="find"><p>' + esc(wk) + '</p></div>' });
+  [pressureFinding(), skyFinding(), moonFinding(), awayFinding()].forEach(function(f){ if (f) finds.push({ w: f.w, html: '<div class="find"><p>' + esc(f.t) + '</p></div>' }); });
   finds.sort(function(a,b){ return b.w - a.w; });
   h += '<div class="card"><h3>What stands out</h3>' + (finds.length ? finds.map(function(f){ return f.html; }).join("") : '<p class="empty">Nothing stands out yet. Keep tagging the unusual days.</p>') + '</div>';
 
@@ -668,6 +808,43 @@ function weekdayFinding(){
   var hi = ok[0], lo = ok[ok.length - 1];
   if (hi.m - lo.m < 0.5) return "";
   return WD[hi.i] + "s are your best days for mood (" + f1(hi.m) + "). " + WD[lo.i] + "s are the lowest (" + f1(lo.m) + ").";
+}
+function homeCity(){ return placeOf(S.settings.place)[0]; }
+function avgOf(keys, f){ var a = keys.map(function(k){ return S.entries[k][f]; }).filter(Boolean); return { n:a.length, v:mean(a) }; }
+function tagShare(keys, tag){ if (!keys.length) return 0; return keys.filter(function(k){ return (S.entries[k].tags || []).indexOf(tag) >= 0; }).length / keys.length; }
+function pressureFinding(){
+  var ks = sortedKeys().filter(function(k){ var w = S.entries[k].wx; return w && typeof w.p === "number"; });
+  var low = ks.filter(function(k){ return S.entries[k].wx.p < 29.85; }), high = ks.filter(function(k){ return S.entries[k].wx.p >= 30.1; });
+  if (low.length < 4 || high.length < 4) return null;
+  var hl = tagShare(low, "headache"), hh = tagShare(high, "headache");
+  if (hl >= 0.2 && hl >= 2 * hh) return { w: 1 + hl, t: "Headaches come with low pressure: " + Math.round(hl * 100) + "% of low-pressure days (under 29.85 inHg) were tagged headache, against " + Math.round(hh * 100) + "% when pressure was high." };
+  var ml = avgOf(low, "mood"), mh = avgOf(high, "mood"), sl = avgOf(low, "sleep"), sh = avgOf(high, "sleep");
+  if (ml.n >= 4 && mh.n >= 4 && Math.abs(mh.v - ml.v) >= 0.5) return { w: Math.abs(mh.v - ml.v), t: "Your mood runs " + (ml.v < mh.v ? "lower" : "higher") + " on low-pressure days (" + f1(ml.v) + ") than on high-pressure days (" + f1(mh.v) + ")." };
+  if (sl.n >= 4 && sh.n >= 4 && Math.abs(sh.v - sl.v) >= 0.5) return { w: Math.abs(sh.v - sl.v), t: "You sleep " + (sl.v < sh.v ? "worse" : "better") + " around low-pressure days (" + f1(sl.v) + ") than high-pressure days (" + f1(sh.v) + ")." };
+  return null;
+}
+function skyFinding(){
+  var ks = sortedKeys().filter(function(k){ return S.entries[k].wx; });
+  var gray = ks.filter(function(k){ return isGray(S.entries[k].wx.c); }), clear = ks.filter(function(k){ return !isGray(S.entries[k].wx.c); });
+  var g = avgOf(gray, "mood"), c = avgOf(clear, "mood");
+  if (g.n < 4 || c.n < 4 || Math.abs(c.v - g.v) < 0.5) return null;
+  return { w: Math.abs(c.v - g.v), t: "On cloudy, wet or snowy days your mood averages " + f1(g.v) + ". On clear days it's " + f1(c.v) + "." };
+}
+function moonFinding(){
+  var ks = sortedKeys().filter(function(k){ return S.entries[k].sleep; });
+  var full = ks.filter(function(k){ return /gibbous|Full/.test(moon(k)); }), dark = ks.filter(function(k){ return /New|crescent/.test(moon(k)); });
+  var f = avgOf(full, "sleep"), d = avgOf(dark, "sleep");
+  if (f.n < 5 || d.n < 5 || Math.abs(f.v - d.v) < 0.4) return null;
+  return { w: Math.abs(f.v - d.v), t: "You sleep " + (f.v < d.v ? "worse" : "better") + " around the full moon (" + f1(f.v) + ") than around the new moon (" + f1(d.v) + ")." };
+}
+function awayFinding(){
+  var home = homeCity(), ks = sortedKeys().filter(function(k){ return S.entries[k].place; });
+  var away = ks.filter(function(k){ var p = S.entries[k].place; return p !== home && p !== "near " + home; }), at = ks.filter(function(k){ return away.indexOf(k) < 0; });
+  var sa = avgOf(away, "sleep"), sh = avgOf(at, "sleep"), ma = avgOf(away, "mood"), mh = avgOf(at, "mood");
+  if (sa.n < 3 || sh.n < 3) return null;
+  var ds = sa.v - sh.v, dm = (ma.n >= 3 && mh.n >= 3) ? ma.v - mh.v : 0;
+  if (Math.max(Math.abs(ds), Math.abs(dm)) < 0.5) return null;
+  return { w: Math.max(Math.abs(ds), Math.abs(dm)), t: "Away from " + home.split(",")[0] + ", sleep averages " + f1(sa.v) + " (" + f1(sh.v) + " at home)" + (ma.n >= 3 && mh.n >= 3 ? " and mood " + f1(ma.v) + " (" + f1(mh.v) + " at home)" : "") + "." };
 }
 function lowWords(){
   var all = {}, low = {}, lowDays = 0, days = 0;
@@ -754,6 +931,14 @@ function renderSettings(msg){
     '<div class="hr"></div><h3>Restore</h3><p class="tip">Adds entries from a backup. Where both have the same day, the newer edit wins.</p>' +
     '<label class="btn" style="align-self:flex-start">Choose backup file<input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></label>' +
     '<textarea id="importText" rows="2" placeholder="Or paste backup text here"></textarea><button class="btn" type="button" data-act="importText" style="align-self:flex-start">Restore from text</button></div>';
+  var cp = curPlace(), locNow = st.useLoc && st.locNo ? 'Your phone said no to location, so the journal uses ' + esc(cp.city) + '. To allow it, open the iPhone Settings app, then Privacy &amp; Security, Location Services, Safari Websites.' :
+    st.useLoc && st.loc ? 'Now: ' + esc(st.loc.city) + ', checked at ' + esc(clockOf(st.loc.at)) + '.' :
+    st.useLoc ? 'Waiting for your phone\'s location. Until then it uses ' + esc(cp.city) + '.' : 'Off. The journal uses ' + esc(cp.city) + '.';
+  h += '<div class="card"><h3>Location, sun and weather</h3><label class="inline toggle"><input type="checkbox" id="useLoc"' + (st.useLoc ? ' checked' : '') + '> Follow the city I\'m in</label><p>' + locNow + '</p>' +
+    (st.useLoc ? '<button class="btn" type="button" data-act="locNow" style="align-self:flex-start">Update location now</button>' : '') +
+    '<label class="tip" for="placePick">When location is off or not known, use</label><select id="placePick">' +
+    CITIES.slice().sort(function(a,b){ return a[0] === HOME ? -1 : b[0] === HOME ? 1 : (a[0] < b[0] ? -1 : 1); }).map(function(pl){ return '<option' + (pl[0] === placeOf(st.place)[0] ? ' selected' : '') + '>' + esc(pl[0]) + '</option>'; }).join("") +
+    '</select><p class="tip">Sunrise, sunset and the moon are worked out on this phone. Your spot is rounded to about 7 miles. For the weather stamp, only that rounded spot goes to Open-Meteo, a free weather service. Nothing else leaves the phone.</p></div>';
   h += '<div class="card"><h3>Nightly reminder at 9 PM</h3><ol class="steps">' +
     '<li>Open the Shortcuts app and tap <b>Automation</b>, then <b>+</b> (or New Automation).</li>' +
     '<li>Pick <b>Time of Day</b>, set <b>9:00 PM</b>, <b>Daily</b>, and choose <b>Run Immediately</b>. Tap Next.</li>' +
@@ -875,7 +1060,9 @@ function lockNow(){ if (S.settings.pinHash) showLock("unlock"); }
 
 /* ---------- sample data ---------- */
 function loadSample(){
-  var t = today(), seed = 7;
+  var t = today(), seed = 7, seed2 = 11;
+  var rnd2 = function(){ seed2 = (seed2 * 16807) % 2147483647; return (seed2 - 1) / 2147483646; };
+  var codes = [0,0,1,1,2,2,3,3,45,61,63,71,73];
   var rnd = function(){ seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   var clamp = function(x){ return Math.max(1, Math.min(5, Math.round(x))); };
   var lines = ["Long day at the office going through comparable sales.", "Practiced the triumph routine for twenty minutes. The cut is getting cleaner.", "Quiet evening. Read for an hour.", "Fixed the garage light finally.", "Meetings ran long; didn't get to the report I wanted to finish.", "Good dinner with Erica.", "Drove out to look at a farm parcel. Nice weather for it.", "Tinkered with the Arduino board after supper.", "Felt scattered all day. Too many small tasks.", "Got a lot done this morning before anyone else was in.", "Walked after work, cleared my head.", "Tired. Went to bed early.", "Coffee too late in the afternoon again.", "Worked on a new card routine; the ending needs a stronger reveal."];
@@ -884,7 +1071,7 @@ function loadSample(){
   events[addDays(t, -360)] = ["shots"];
   events[addDays(t, -190)] = ["shots"];
   events[addDays(t, -300)] = ["travel"]; events[addDays(t, -299)] = ["travel"];
-  events[addDays(t, -120)] = ["travel"]; events[addDays(t, -60)] = ["performed"]; events[addDays(t, -150)] = ["performed"];
+  [-122,-121,-120,-119,-118].forEach(function(n){ events[addDays(t, n)] = ["travel"]; }); events[addDays(t, -60)] = ["performed"]; events[addDays(t, -150)] = ["performed"];
   for (var k = start; k < addDays(t, -1); k = addDays(k, 1)) {
     if (S.entries[k] && hasContent(S.entries[k])) continue;
     var afterEvent = (events[addDays(k, -1)] || []).concat(events[addDays(k, -2)] || []).length > 0;
@@ -894,6 +1081,10 @@ function loadSample(){
     if (rnd() < 0.08) tags.push("drinks");
     if (rnd() < 0.07) tags.push("stress");
     if (rnd() < 0.05) tags.push("late night");
+    var away = tags.indexOf("travel") >= 0, mo = parseKey(k).getMonth();
+    var pr = Math.round((30 + (rnd2() - 0.5) * 0.9) * 100) / 100, code = codes[Math.floor(rnd2() * codes.length)];
+    var temp = Math.round(46 - 32 * Math.cos((mo + 0.5) / 12 * 2 * Math.PI) + (rnd2() - 0.5) * 18);
+    if (pr < 29.85 && rnd2() < 0.45 && tags.indexOf("headache") < 0) tags.push("headache");
     var wd = parseKey(k).getDay();
     var sleep = 3.4 + (rnd() - 0.5) * 2, energy = 3.3 + (rnd() - 0.5) * 2, mood = 3.4 + (rnd() - 0.5) * 2;
     if (wd === 1) mood -= 0.8; if (wd === 5 || wd === 6) mood += 0.6;
@@ -906,6 +1097,8 @@ function loadSample(){
     if (tags.indexOf("workout") >= 0) mood += 0.7;
     if (tags.indexOf("stress") >= 0) mood -= 1.2;
     if (tags.indexOf("performed") >= 0) mood += 1.3;
+    if (tags.indexOf("headache") >= 0) mood -= 1;
+    if (isGray(code)) mood -= 0.35;
     if (sleep < 2.6) { energy -= 0.7; mood -= 0.5; }
     var e = { sleep:clamp(sleep), energy:clamp(energy), mood:clamp(mood), tags:tags, sample:true, updated:1 };
     if (rnd() < 0.7) e.a1 = e.mood <= 2 ? lowLines[Math.floor(rnd() * lowLines.length)] : lines[Math.floor(rnd() * lines.length)];
@@ -914,6 +1107,10 @@ function loadSample(){
     if ((p2.tags || []).indexOf("shots") >= 0) { e.follow = { shots:{ feel:"worse", off:2 } }; e.a2 = "Still dragging. Should have kept the weekend clear."; }
     if (tags.indexOf("performed") >= 0) e.a1 = "Did a short set for friends. The ambitious card got real gasps.";
     if (rnd() < 0.3) { e.rq = ROTATING[Math.floor(rnd() * ROTATING.length)]; e.ra = lines[Math.floor(rnd() * lines.length)]; }
+    e.moon = moon(k);
+    var pl = away ? placeOf("Denver, CO") : placeOf(S.settings.place);
+    e.place = pl[0]; e.ll = [round1(pl[1]), round1(pl[2])];
+    e.wx = { t:temp, p:pr, h:Math.round(55 + rnd2() * 35), c:code, at:1 };
     S.entries[k] = e;
   }
   save(); render();
@@ -959,6 +1156,7 @@ document.addEventListener("click", function(ev){
   if (d.unplan) { S.planned = S.planned.filter(function(p){ return p.id !== d.unplan; }); save(); renderPlans(); renderHeads(); renderTags(); return; }
   if (d.open) return openDay(d.open);
   if (d.tagdetail) return renderTagDetail(d.tagdetail);
+  if (d.pasttag != null) { pastTag = pastTag === d.pasttag ? "" : d.pasttag; pastLimit = 40; return renderPast(); }
   if (d.rmtag) { S.customTags = S.customTags.filter(function(t){ return t !== d.rmtag; }); save(); return renderSettings("Removed " + d.rmtag + " from your tags."); }
   if (d.pin != null && d.pin !== "") return pinPress(d.pin);
   if (d.pinact === "del") { pinBuf = pinBuf.slice(0, -1); return updatePins(); }
@@ -977,6 +1175,7 @@ document.addEventListener("click", function(ev){
     case "copyNow": { var pre = $("#backupText"); try { var r = document.createRange(); r.selectNodeContents(pre); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){} copyBackup(); return; }
     case "snooze": S.settings.backupSnooze = addDays(today(), 7); save(); return renderNotices();
     case "saveEntry": return saveEntry();
+    case "locNow": refreshLocation(true); return renderSettings("Checking your location.");
     case "loadSample": return loadSample();
     case "clearSample": return clearSample();
     case "setPin": return showLock("set1");
@@ -1010,8 +1209,19 @@ document.addEventListener("input", function(ev){
   }
   if (t.id === "pastSearch") { pastQuery = t.value; pastLimit = 40; renderPastList(); }
 });
+/* No zooming: block pinch, and turn a quick second tap on a button into a plain tap. */
+document.addEventListener("gesturestart", function(ev){ ev.preventDefault(); }, { passive:false });
+document.addEventListener("gesturechange", function(ev){ ev.preventDefault(); }, { passive:false });
+var lastTouchEnd = 0;
+document.addEventListener("touchend", function(ev){
+  var now = Date.now(), btn = ev.target.closest && ev.target.closest("button");
+  if (btn && now - lastTouchEnd < 350 && !btn.disabled) { ev.preventDefault(); btn.click(); }
+  lastTouchEnd = now;
+}, { passive:false });
 document.addEventListener("change", function(ev){
   var t = ev.target;
+  if (t.id === "placePick") { S.settings.place = placeOf(t.value)[0]; save(); stampEntry(today()); return renderSettings(S.settings.useLoc ? "Saved. " + S.settings.place + " is used when location isn't known." : "Sunrise, sunset and weather now use " + S.settings.place + "."); }
+  if (t.id === "useLoc") { S.settings.useLoc = t.checked; save(); if (t.checked) refreshLocation(true); else stampEntry(today()); return renderSettings(t.checked ? "The journal will follow the city you're in." : "Location is off."); }
   if (t.id === "datePick" && t.value) { var v = t.value > today() ? today() : t.value; return openDay(v); }
   if (t.id === "importFile" && t.files && t.files[0]) {
     var r = new FileReader();
@@ -1041,6 +1251,7 @@ document.addEventListener("visibilitychange", function(){
     if (S.settings.pinHash && !pinMode && lastHidden && Date.now() - lastHidden > 60000) lockNow();
     if (view === "write" && editing !== today() && lastHidden && Date.now() - lastHidden > 6 * 3600000) editing = today();
     if (!pinMode) render();
+    refreshLocation(false);
   }
 });
 window.addEventListener("pagehide", flush);
@@ -1057,10 +1268,11 @@ window.addEventListener("pagehide", flush);
 
 render();
 lockNow();
+refreshLocation(false);
 if (!inFrame && "serviceWorker" in navigator && location.protocol === "https:") {
   try { navigator.serviceWorker.register("sw.js").catch(function(){}); } catch(e){}
 }
-window.__journal = { get state(){ return S; }, render: render, go: go, openDay: openDay, importData: importData, backupJSON: backupJSON, headsUp: headsUp, aftermath: aftermath, headline: headline, today: today };
+window.__journal = { get state(){ return S; }, render: render, go: go, openDay: openDay, importData: importData, backupJSON: backupJSON, headsUp: headsUp, aftermath: aftermath, headline: headline, today: today, loadSample: loadSample, sunTimes: sunTimes, nearestCity: nearestCity, stampEntry: stampEntry, curPlace: curPlace, refreshLocation: refreshLocation, findings: function(){ return [pressureFinding(), skyFinding(), moonFinding(), awayFinding()]; } };
 })();
 </script>
 
