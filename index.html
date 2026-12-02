@@ -1012,7 +1012,6 @@ function renderSettings(msg){
   if (!isStandalone()) h += '<div class="card"><h3>Put it on your Home Screen</h3><ol class="steps"><li>In Safari, tap the Share button.</li><li>Tap <b>Add to Home Screen</b>, then Add.</li><li>Always open the journal from that icon. It keeps its own entries, separate from Safari.</li></ol></div>';
   var custom = S.customTags;
   if (custom.length) h += '<div class="card"><h3>Your tags</h3><p class="tip">Remove a tag from the list. Past entries keep it.</p><div class="chips">' + custom.map(function(t){ return '<button type="button" class="chip" data-rmtag="' + esc(t) + '">' + esc(t) + ' ×</button>'; }).join("") + '</div></div>';
-  h += '<div class="card"><h3>Start over</h3><p class="tip">Deletes every entry on this phone. Type ERASE to confirm.</p><div class="inline"><input type="text" id="eraseConfirm" autocomplete="off" autocapitalize="characters" placeholder="ERASE" aria-label="Type ERASE"><button class="btn danger" type="button" data-act="erase">Erase journal</button></div></div>';
   h += '<p class="tip" style="text-align:center">Night Journal · data stays on this device</p></div>';
   var sh = $("#settings"); sh.innerHTML = h; sh.hidden = false; sh.scrollTop = 0;
 }
@@ -1133,7 +1132,7 @@ function pinDone(){
       } else {
         pinFails++; pinBuf = ""; updatePins();
         var p = $("#pins"); if (p) { p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); }
-        pinMsg(pinFails >= 3 ? "Wrong passcode. Tap Forgot if you're locked out." : "Wrong passcode", true);
+        pinMsg(pinFails >= 3 ? "Wrong passcode. Tap Forgot for help." : "Wrong passcode", true);
       }
     });
   } else if (pinMode === "set1") { pinFirst = entered; showLock("set2"); }
@@ -1251,12 +1250,8 @@ document.addEventListener("click", function(ev){
   if (d.pinact === "del") { pinBuf = pinBuf.slice(0, -1); return updatePins(); }
   if (d.pinact === "cancel") { hideLock(); return; }
   if (d.pinact === "forgot") {
-    $("#forgotBox").innerHTML = '<div class="card" style="max-width:320px"><p class="tip">Without the passcode the only way in is to erase this phone\'s journal. A backup can bring it back afterward. Type ERASE to confirm.</p><input type="text" id="forgotErase" autocomplete="off" autocapitalize="characters" placeholder="ERASE" aria-label="Type ERASE"><button type="button" class="btn danger" data-pinact="forgotErase">Erase and unlock</button></div>';
+    $("#forgotBox").innerHTML = '<div class="card" style="max-width:320px"><p class="tip">Night Journal has no erase button, so the passcode is the only way in. To start over without it, delete Night Journal from your Home Screen, which clears its entries, then add it again from Safari and restore ' + esc(BK_NAME) + ' in Settings.</p></div>';
     return;
-  }
-  if (d.pinact === "forgotErase") {
-    if (($("#forgotErase").value || "").trim().toUpperCase() !== "ERASE") return pinMsg("Type ERASE to confirm.", true);
-    S = fresh(); save(); hideLock(); editing = today(); go("write"); return;
   }
   switch (d.act) {
     case "backup": return backupNow();
@@ -1272,10 +1267,6 @@ document.addEventListener("click", function(ev){
     case "changePin": pendingAfterVerify = function(){ showLock("set1"); }; return showLock("verify");
     case "removePin": pendingAfterVerify = function(){ S.settings.pinHash = ""; S.settings.pinSalt = ""; save(); hideLock(); renderSettings("Passcode turned off."); }; return showLock("verify");
     case "importText": { var msg = importData($("#importText").value || ""); return renderSettings(msg); }
-    case "erase": {
-      if (($("#eraseConfirm").value || "").trim().toUpperCase() !== "ERASE") return renderSettings("Type ERASE in the box first. Nothing was deleted.");
-      S = fresh(); save(); editing = today(); return renderSettings("Journal erased.");
-    }
   }
   if (b.id === "openSettings") return renderSettings();
   if (b.id === "closeSettings") return closeSettings();
