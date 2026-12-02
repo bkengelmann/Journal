@@ -38,6 +38,8 @@ details.steps ol{margin:6px 0 8px;padding-left:22px;display:flex;flex-direction:
 a.btn{text-decoration:none;color:inherit;display:inline-block}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wrap{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+/* Home Screen app: iOS draws the page under the clock and battery but may report no safe area, so leave room for them either way. */
+.standalone .wrap{padding-top:calc(max(env(safe-area-inset-top,0px), 52px) + 10px)}
 .iconbtn{min-height:40px;min-width:44px}
 table.week td,table.week th{padding:5px 6px;text-align:center}
 table.week td.tagcell{text-align:left;font-size:12px;color:var(--muted)}
@@ -177,6 +179,7 @@ pre.backup{white-space:pre-wrap;word-break:break-all;max-height:160px;overflow:a
 <div class="lock" id="lock" hidden></div>
 
 <script>
+try { if (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('standalone'); } catch(e){}
 (function(){
 "use strict";
 var KEY = "nightjournal.v1";
