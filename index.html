@@ -1338,6 +1338,22 @@ document.addEventListener("visibilitychange", function(){
 });
 window.addEventListener("pagehide", flush);
 
+/* Pick up a new version on its own when the app is opened or brought back, so a fix shows without swiping the app closed. Reloads once per version, never while you're typing. */
+var APP_V = "2026-12-02c";
+function checkUpdate(){
+  if (inFrame || !window.fetch || location.protocol !== "https:" || APP_V.charAt(0) === "{") return;
+  fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
+    v = String(v || "").trim();
+    if (!/^[\w.-]{1,40}$/.test(v) || v === APP_V) return;
+    var a = document.activeElement;
+    if (a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && a.type === "text")) && a.value) return;
+    var key = "nightjournal.reloadedFor";
+    try { if (localStorage.getItem(key) === v) return; localStorage.setItem(key, v); } catch(e){ return; }
+    flush(); location.reload();
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) checkUpdate(); });
+
 /* tidy: plans past by 3+ days or already logged */
 (function(){
   var t = today();
@@ -1355,6 +1371,7 @@ refreshLocation(false);
 if (!inFrame && "serviceWorker" in navigator && location.protocol === "https:") {
   try { navigator.serviceWorker.register("sw.js").catch(function(){}); } catch(e){}
 }
+setTimeout(checkUpdate, 1500);
 window.__journal = { get state(){ return S; }, render: render, go: go, openDay: openDay, importData: importData, backupJSON: backupJSON, headsUp: headsUp, aftermath: aftermath, headline: headline, today: today, loadSample: loadSample, fixPlaces: fixPlaces, moonIcon: moonIcon, setOpenURL: function(f){ openURL = f; }, sunTimes: sunTimes, nearestCity: nearestCity, stampEntry: stampEntry, curPlace: curPlace, refreshLocation: refreshLocation, findings: function(){ return [pressureFinding(), skyFinding(), moonFinding(), awayFinding()]; } };
 })();
 </script>
