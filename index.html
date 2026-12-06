@@ -1446,7 +1446,7 @@ document.addEventListener("visibilitychange", function(){
 window.addEventListener("pagehide", flush);
 
 /* Pick up a new version on its own when the app is opened or brought back, so a fix shows without swiping the app closed. Reloads once per version, never while you're typing. */
-var APP_V = "2026-12-03a";
+var APP_V = "2026-12-06a";
 function checkUpdate(){
   if (inFrame || !window.fetch || location.protocol !== "https:" || APP_V.charAt(0) === "{") return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
