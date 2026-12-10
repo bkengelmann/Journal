@@ -340,8 +340,10 @@ var DEFAULT_TAGS = ["shots","sick","travel","workout","late night","drinks","str
 var USUAL = [
   ["a1","What stood out today?"],
   ["a2","What drained you, and what gave you energy back?"],
-  ["a3","Anything coming up you want to plan for?"]
+  ["a3","Anything coming up you want to plan for?", 0]
 ];
+/* a question with a third value shows only on that weekday (0 = Sunday), or on a day that already has an answer */
+function showsOn(u, k, e){ return u[2] == null || parseKey(k).getDay() === u[2] || !!e[u[0]]; }
 var ROTATING = [
   "If today had a title, what would it be?",
   "What did you notice today that you usually walk past?",
@@ -898,6 +900,7 @@ function renderWrite(){
   if (parseKey(k).getDay() === 0) html += weekCard(k, e);
   html += '<div class="card" id="prompts"><h3>Write</h3>';
   USUAL.forEach(function(u){
+    if (!showsOn(u, k, e)) return;
     html += '<div class="q"><label for="t-' + u[0] + '">' + esc(u[1]) + '</label><textarea id="t-' + u[0] + '" data-field="' + u[0] + '" rows="2" autocapitalize="sentences" spellcheck="true">' + esc(e[u[0]] || "") + '</textarea></div>';
   });
   var rq = rotQuestion(k);
@@ -1585,7 +1588,7 @@ document.addEventListener("visibilitychange", function(){
 window.addEventListener("pagehide", flush);
 
 /* Pick up a new version on its own when the app is opened or brought back, so a fix shows without swiping the app closed. Reloads once per version, never while you're typing. */
-var APP_V = "2026-12-07a";
+var APP_V = "2026-12-10a";
 function checkUpdate(){
   if (inFrame || !window.fetch || location.protocol !== "https:" || APP_V.charAt(0) === "{") return;
   fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function(r){ return r.ok ? r.text() : ""; }).then(function(v){
